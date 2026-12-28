@@ -25,7 +25,6 @@ const STEPS: Step[] = [
   ...BIO_SECTIONS.map((_, index) => ({ kind: 'section', index }) as Step),
   { kind: 'story' },
   { kind: 'timeline' },
-  { kind: 'followups' },
   { kind: 'review' },
 ];
 const TOTAL = STEPS.length;
@@ -210,7 +209,7 @@ export function BiographyWizard({ onDone, onClose }: { onDone: () => void; onClo
           <div className="flex flex-col gap-5">
             <div>
               <p className="t-eyebrow text-gold">Antes da jornada</p>
-              <h2 className="t-h2 mt-2 text-ivory">Uma conversa em dezesseis capítulos</h2>
+              <h2 className="t-h2 mt-2 text-ivory">Quinze perguntas, no seu ritmo</h2>
             </div>
             <p className="t-body text-lavender">
               A Minha Jornada é a leitura mais profunda da plataforma: capítulos que costuram sua matriz
@@ -222,7 +221,7 @@ export function BiographyWizard({ onDone, onClose }: { onDone: () => void; onClo
                 ['Um questionário por etapas', 'você pode parar e continuar em outro dia'],
                 ['Respostas salvas automaticamente', 'nada se perde se fechar a página'],
                 ['Perguntas pessoais protegidas', 'toda questão sensível tem "prefiro não responder"'],
-                ['Linha do tempo e complementares', 'a IA sugere marcos e perguntas — você decide'],
+                ['Linha do tempo opcional', 'a IA sugere marcos a partir das suas respostas — você decide'],
                 ['Revisão antes de gerar', 'você vê tudo o que será compartilhado'],
                 ['Autorização explícita', 'só o que você autorizar entra na leitura'],
               ].map(([t, d]) => (
@@ -407,8 +406,7 @@ export function BiographyWizard({ onDone, onClose }: { onDone: () => void; onClo
               <p className="t-eyebrow text-gold">Última etapa</p>
               <h2 className="t-h2 mt-1 text-ivory">Revise seu contexto</h2>
               <p className="t-body mt-2 text-lavender">
-                {answeredCount} respostas · {(bio.data?.events ?? []).length} acontecimentos ·{' '}
-                {(bio.data?.answers ?? []).filter((a) => a.source === 'adaptive').length} complementares
+                {answeredCount} respostas · {(bio.data?.events ?? []).length} acontecimentos
               </p>
               <p className="t-caption mt-1 text-lavender/70">Toque em um capítulo para voltar e editar antes de autorizar.</p>
             </div>
@@ -430,7 +428,7 @@ export function BiographyWizard({ onDone, onClose }: { onDone: () => void; onClo
                 <input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} />
                 <span className="mm-bio-auth-box"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
                 <span className="t-body text-ivory/90">
-                  Autorizo que este contexto biográfico — respostas, relato livre, acontecimentos e complementares — seja utilizado
+                  Autorizo que este contexto biográfico — respostas, relato livre e acontecimentos — seja utilizado
                   pela inteligência artificial para gerar e personalizar a Minha Jornada. Posso editar ou revogar depois em Meu Contexto Pessoal.
                 </span>
               </label>
