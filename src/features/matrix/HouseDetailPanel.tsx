@@ -9,7 +9,8 @@ import {
 } from '@domain/index';
 import { Button } from '@/components/ui/button';
 import { Badge, ContentPending } from '@/components/ui/feedback';
-import { useHouseInterpretation } from '@/features/reading/content-service';
+import { useHouseInterpretation, useHousePreview, type HousePreview } from '@/features/reading/content-service';
+import { usePaidPlan, PREVIEW_HOUSE_CODES, PaywallCard } from '@/features/commerce/paywall';
 import { SectionBody } from '@/features/matrix/HouseReadingPage';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +23,9 @@ function previewSections(sections: { heading: string; text: string }[]) {
 
 /**
  * Painel de detalhe da casa selecionada — mostra posição, energia,
- * função da casa e estado editorial (leitura publicada ou pendente).
+ * função da casa e estado editorial.
+ * Sem plano pago: prévia pública apenas nas casas E, A e D (via
+ * get_house_preview); nas demais, só nome/número/significado + chamado.
  * Nunca gera texto: a leitura vem da base editorial revisada.
  */
 export function HouseDetailPanel({
@@ -43,7 +46,12 @@ export function HouseDetailPanel({
   const house = houseByCode(code);
   const arcanaId = positions[code];
   const arcana = arcanaById(arcanaId);
-  const { data: interpretation, isLoading } = useHouseInterpretation(code, arcanaId);
+  const { paid, loading: paidLoading } = usePaidPlan();
+  const canPreview = !paid && PREVIEW_HOUSE_CODES.has(code);
+  const { data: interpretation, isLoading } = useHouseInterpretation(code, arcanaId, paid);
+  const { data: housePreview, isLoading: previewLoading } = useHousePreview(code, arcanaId, canPreview);
+
+  const openReading = onOpenReading ?? (() => navigate(`/app/matriz/casa/${code}`));
 
   return (
     <div className={cn('flex flex-col gap-4', compact && 'gap-3')}>
@@ -72,7 +80,36 @@ export function HouseDetailPanel({
         <ArrowRight className="h-4 w-4" />
       </Button>
 
-      {isLoading ? (
+      {paidLoading ? (
+        <div className="space-y-2" aria-busy="true">
+          <div className="h-4 w-3/4 animate-pulse rounded bg-plum/50" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-plum/50" />
+        </div>
+      ) : !paid ? (
+        canPreview ? (
+          previewLoading ? (
+            <div className="space-y-2" aria-busy="true">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-plum/50" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-plum/50" />
+            </div>
+          ) : housePreview?.found ? (
+            <HousePreviewBlock preview={housePreview} onOpenReading={openReading} />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <ContentPending
+                title="Interpretação em preparação"
+                description="A ficha completa desta posição está sendo escrita e revisada. Veja ao lado a referência simbólica da casa."
+              />
+              <PaywallCard className="p-4" />
+            </div>
+          )
+        ) : (
+          <PaywallCard
+            className="p-4"
+            description={`A ficha completa da casa ${code} — ${house.label} com a energia ${arcanaRoman(arcanaId)} — faz parte de uma jornada de leitura. Escolha um plano para acessar.`}
+          />
+        )
+      ) : isLoading ? (
         <div className="space-y-2" aria-busy="true">
           <div className="h-4 w-3/4 animate-pulse rounded bg-plum/50" />
           <div className="h-4 w-1/2 animate-pulse rounded bg-plum/50" />
@@ -94,7 +131,7 @@ export function HouseDetailPanel({
           ))}
           <Button
             variant="secondary"
-            onClick={onOpenReading ?? (() => navigate(`/app/matriz/casa/${code}`))}
+            onClick={openReading}
             className="mt-1 self-start"
           >
             <BookOpen className="h-4 w-4" />
@@ -111,13 +148,67 @@ export function HouseDetailPanel({
           <Button
             variant="ghost"
             className="self-start text-gold"
-            onClick={onOpenReading ?? (() => navigate(`/app/matriz/casa/${code}`))}
+            onClick={openReading}
           >
             Ver referência da posição
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Prévia pública da ficha — trechos truncados no servidor + fade + cartão de desbloqueio. */
+function HousePreviewBlock({
+  preview,
+  onOpenReading,
+}: {
+  preview: HousePreview;
+  onOpenReading: () => void;
+}) {
+  const items = [
+    preview.luz ? { label: 'Na luz', text: preview.luz } : null,
+    preview.sombra ? { label: 'Na sombra', text: preview.sombra } : null,
+    ...(preview.comportamentos ?? []).length
+      ? [{ label: 'Reconhecendo-se', text: null as string | null, list: preview.comportamentos ?? [] }]
+      : [],
+  ].filter(Boolean) as ({ label: string; text: string | null; list?: string[] })[];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h4 className="t-ui text-ivory">{preview.title}</h4>
+      {preview.summary && <p className="t-body text-lavender">{preview.summary}</p>}
+      <div className="relative">
+        <div className="flex flex-col gap-3">
+          {items.map((item) => (
+            <div key={item.label} className="flex flex-col gap-1">
+              <p className="t-eyebrow text-gold">{item.label}</p>
+              {item.list ? (
+                <ul className="t-body flex flex-col gap-1.5 text-lavender">
+                  {item.list.map((li, i) => <li key={i}>· {li}</li>)}
+                </ul>
+              ) : (
+                <p className="t-body text-lavender">{item.text}</p>
+              )}
+            </div>
+          ))}
+        </div>
+        {/* Fade sinalizando que há mais conteúdo */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian via-obsidian/80 to-transparent"
+          aria-hidden="true"
+        />
+      </div>
+      <PaywallCard
+        className="p-4"
+        title="Ler a ficha completa"
+        description="A interpretação integral desta posição — todas as dimensões, padrões e o caminho de transmutação — faz parte de uma jornada de leitura."
+      />
+      <Button variant="ghost" size="sm" className="self-start text-gold" onClick={onOpenReading}>
+        Ver referência da posição
+        <ArrowRight className="h-4 w-4" />
+      </Button>
     </div>
   );
 }

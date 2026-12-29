@@ -84,11 +84,42 @@ async function fetchHouseInterpretation(houseCode: HouseCode, arcanaId: number):
   };
 }
 
-export function useHouseInterpretation(houseCode: HouseCode, arcanaId: number) {
+export function useHouseInterpretation(houseCode: HouseCode, arcanaId: number, enabled = true) {
   return useQuery({
     queryKey: queryKeys.houseInterpretation(houseCode, arcanaId),
     queryFn: () => fetchHouseInterpretation(houseCode, arcanaId),
     staleTime: 60_000,
+    enabled,
+  });
+}
+
+/* ---------- Prévia pública da ficha (E, A e D) — RPC get_house_preview ---------- */
+
+export interface HousePreview {
+  found: boolean;
+  title?: string;
+  summary?: string;
+  luz?: string;
+  sombra?: string;
+  comportamentos?: string[];
+  truncated?: boolean;
+}
+
+/** Prévia truncada no servidor — liberada para anônimos e sem plano. */
+export function useHousePreview(houseCode: HouseCode, arcanaId: number, enabled = true) {
+  return useQuery({
+    queryKey: ['content', 'house-preview', houseCode, arcanaId],
+    queryFn: async (): Promise<HousePreview | null> => {
+      if (!supabase) return null;
+      const { data, error } = await supabase.rpc('get_house_preview', {
+        p_house_code: houseCode,
+        p_arcana_id: arcanaId,
+      });
+      if (error) throw new Error(error.message);
+      return (data as HousePreview | null) ?? null;
+    },
+    staleTime: 60_000,
+    enabled,
   });
 }
 

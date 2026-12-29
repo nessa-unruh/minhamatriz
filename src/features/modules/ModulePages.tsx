@@ -15,6 +15,7 @@ import {
   useMySubscription, formatBRL, type CommerceProduct,
 } from '@/features/commerce/commerce-service';
 import { Gate } from '@/features/commerce/Gate';
+import { usePaidPlan, PaywallCard } from '@/features/commerce/paywall';
 import {
   useMyReading, useReadingChapters, useStartReading, useResumeReading, useOracleHistory,
   type ReadingChapter,
@@ -117,6 +118,7 @@ export { JournalPage as DiarioPage } from './JournalPage';
 export function OraculoPage() {
   const { user } = useAuth();
   const { result: matrix } = useMatrix();
+  const { paid: paidPlan } = usePaidPlan();
   const [question, setQuestion] = React.useState('');
   const [answer, setAnswer] = React.useState<{ text: string; citations: { ref: string; title: string }[]; provider: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -154,6 +156,12 @@ export function OraculoPage() {
         <p className="t-body mt-3 text-lavender">Traga as perguntas que atravessam a sua vida. Explore possíveis caminhos à luz das energias da sua matriz, das leituras publicadas e do momento que está vivendo.</p>
       </header>
       <section className="mm-oracle-surface mm-editorial-panel rounded-2xl border p-5 sm:p-7" aria-label="Conversa com seu Oráculo">
+        {!paidPlan ? (
+          <PaywallCard
+            title="O Oráculo faz parte das jornadas de leitura"
+            description="As consultas ao Oráculo estão incluídas nos planos pagos da plataforma. Escolha uma jornada para fazer perguntas com a sua matriz como base."
+          />
+        ) : (<>
         {!asked && <div className="grid gap-2">
           <p className="t-eyebrow mb-2 text-gold">Comece por aqui</p>
           {suggestions.map(({category,question:q}) => <button key={q} type="button" onClick={() => setQuestion(q)} className="mm-oracle-suggestion"><Sparkles className="h-4 w-4 shrink-0 text-gold" /><span className="min-w-0"><span className="t-caption block text-gold">{category}</span><span className="mt-1 block">{q}</span></span><ArrowUp className="ml-auto h-4 w-4 shrink-0 text-lavender" /></button>)}
@@ -186,6 +194,7 @@ export function OraculoPage() {
           <textarea id="oracle-q" value={question} onChange={e => setQuestion(e.target.value)} rows={3} placeholder="Converse com seu Oráculo…" disabled={busy || noCredits} className="w-full resize-y bg-transparent p-3 text-ivory placeholder:text-lavender/60 focus-visible:outline-2 focus-visible:outline-gold" />
           <div className="flex items-center justify-between gap-3 px-3 pb-3"><span className="t-caption text-lavender">Uma pergunta de cada vez</span><Button type="submit" size="icon" aria-label="Enviar pergunta" disabled={busy || noCredits || !question.trim()}><ArrowUp /></Button></div>
         </form>
+        </>)}
       </section>
       {!user && (
         <aside className="rounded-xl border border-line bg-obsidian-sunken/60 p-4">
