@@ -80,7 +80,13 @@ begin
   if v_last >= v_min then
     return rtrim(substr(v, 1, v_last));
   end if;
-  return rtrim(v_head) || '…';
+  -- Sem fim de frase suficiente: corta na última palavra inteira que caiba.
+  v_head := rtrim(left(v, p_max));
+  v_last := length(v_head) - position(' ' in reverse(v_head));
+  if v_last >= 80 then
+    return substr(v, 1, v_last) || '…';
+  end if;
+  return v_head || '…';
 end;
 $$;
 
@@ -123,20 +129,24 @@ begin
 
   v_secs := coalesce(v_row.sections, '[]'::jsonb);
 
-  select coalesce(s ->> 'text', '') into v_luz
+  -- Remove marcação markdown de título (####) para a prévia renderizar como texto corrido.
+  select coalesce(regexp_replace(s ->> 'text', '#{1,6}\s*', '', 'g'), '') into v_luz
     from jsonb_array_elements(v_secs) s
    where lower(s ->> 'heading') in ('expressão luminosa', 'em positivo')
    limit 1;
 
-  select coalesce(s ->> 'text', '') into v_sombra
+  select coalesce(regexp_replace(s ->> 'text', '#{1,6}\s*', '', 'g'), '') into v_sombra
     from jsonb_array_elements(v_secs) s
    where lower(s ->> 'heading') in ('expressão em sombra', 'em negativo')
    limit 1;
 
-  select coalesce(s ->> 'text', '') into v_comp
+  select coalesce(regexp_replace(s ->> 'text', '#{1,6}\s*', '', 'g'), '') into v_comp
     from jsonb_array_elements(v_secs) s
    where lower(s ->> 'heading') like '%comportamental%'
    limit 1;
+
+  -- Comportamentos: achata quebras de parágrafo para a divisão em frases sair limpa.
+  v_comp := regexp_replace(v_comp, '\s+', ' ', 'g');
 
   if v_luz <> '' and length(v_luz) > 350 then v_trunc := true; end if;
   if v_sombra <> '' and length(v_sombra) > 350 then v_trunc := true; end if;
@@ -172,30 +182,37 @@ grant execute on function public.get_house_preview(text, integer) to anon, authe
 -- 3) RLS — interpretações completas só para pagantes
 -- ============================================================
 drop policy if exists "house interp published read" on public.house_interpretations;
+drop policy if exists "house interp paid read" on public.house_interpretations;
 create policy "house interp paid read" on public.house_interpretations
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "karmic content published read" on public.karmic_program_content;
+drop policy if exists "karmic content paid read" on public.karmic_program_content;
 create policy "karmic content paid read" on public.karmic_program_content
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "cycle interp published read" on public.cycle_interpretations;
+drop policy if exists "cycle interp paid read" on public.cycle_interpretations;
 create policy "cycle interp paid read" on public.cycle_interpretations
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "relationship cores published read" on public.relationship_cores;
+drop policy if exists "relationship cores paid read" on public.relationship_cores;
 create policy "relationship cores paid read" on public.relationship_cores
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "purpose interp published read" on public.purpose_interpretations;
+drop policy if exists "purpose interp paid read" on public.purpose_interpretations;
 create policy "purpose interp paid read" on public.purpose_interpretations
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "chakra interp published read" on public.chakra_interpretations;
+drop policy if exists "chakra interp paid read" on public.chakra_interpretations;
 create policy "chakra interp paid read" on public.chakra_interpretations
   for select using (status = 'published' and public.has_paid_plan());
 
 drop policy if exists "cycle energies published read" on public.cycle_energies;
+drop policy if exists "cycle energies paid read" on public.cycle_energies;
 create policy "cycle energies paid read" on public.cycle_energies
   for select using (status = 'published' and public.has_paid_plan());
 
