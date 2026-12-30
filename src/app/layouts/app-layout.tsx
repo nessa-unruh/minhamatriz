@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import {
   Sparkles, Home, Grid3x3, Route, Hourglass, RefreshCcw,
   Users, Orbit, BookOpen, MessageCircleQuestion,
@@ -214,7 +214,16 @@ export function AppLayout() {
       { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
     return () => animation.cancel();
   }, [location.pathname]);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+
+  // Guard: /app/* exige sessão — visitante volta para /entrar preservando o destino.
+  if (authLoading) {
+    return <div className="flex min-h-screen items-center justify-center bg-obsidian" aria-busy="true" />;
+  }
+  if (!user) {
+    const next = location.pathname + location.search;
+    return <Navigate to={`/entrar?next=${encodeURIComponent(next)}`} replace />;
+  }
 
   return (
     <div className={cn("mm-app-shell flex min-h-screen", experience.immersive && "mm-immersive", !protectedMatrix && experience.prefs.reading === "large" && "mm-reading-large")}>

@@ -5,9 +5,9 @@ import {
   houseByCode, arcanaById, arcanaRoman, HOUSE_CODES, type HouseCode,
 } from '@domain/index';
 import { useMatrix } from './matrix-context';
-import { useHouseInterpretation } from '@/features/reading/content-service';
+import { useHouseInterpretation, useHousePreview } from '@/features/reading/content-service';
+import { usePaidPlan, PREVIEW_HOUSE_CODES, PaywallCard } from '@/features/commerce/paywall';
 import { StaggerWords, TiltCard } from '@/components/effects/effects';
-import { Gate } from '@/features/commerce/Gate';
 import { Button } from '@/components/ui/button';
 import { Badge, ContentPending, ErrorState, CentelhaLoading } from '@/components/ui/feedback';
 import { Separator } from '@/components/ui/primitives';
@@ -38,21 +38,138 @@ export function HouseReadingPage() {
   const houseCode = house.code;
   const arcanaId = result.positions[houseCode];
   const arcana = arcanaById(arcanaId);
+  const { paid, loading: paidLoading } = usePaidPlan();
+
+  if (paidLoading) {
+    return <CentelhaLoading message="Verificando seu acesso…" />;
+  }
+
+  const nav = {
+    onPrev: () => navigate(`/app/matriz/casa/${order[(order.indexOf(houseCode) + 31) % 32]}`),
+    onNext: () => navigate(`/app/matriz/casa/${order[(order.indexOf(houseCode) + 1) % 32]}`),
+  };
+
+  if (!paid) {
+    return (
+      <HouseReadingTeaser
+        houseCode={houseCode}
+        arcanaId={arcanaId}
+        arcanaName={arcana.name}
+        {...nav}
+      />
+    );
+  }
+
   return (
-    <Gate
-      feature="matrix.full"
-      productId="matriz"
-      title={`A leitura completa de ${house.label}`}
-      description={`Sua casa ${houseCode} carrega a energia ${arcanaRoman(arcanaId)} — ${arcana.name}. A interpretação posicional completa faz parte da Minha Matriz Completa.`}
-    >
-      <HouseReadingBody
+    <HouseReadingBody
       houseCode={houseCode}
       arcanaId={arcanaId}
       arcanaName={arcana.name}
-      onPrev={() => navigate(`/app/matriz/casa/${order[(order.indexOf(houseCode) + 31) % 32]}`)}
-      onNext={() => navigate(`/app/matriz/casa/${order[(order.indexOf(houseCode) + 1) % 32]}`)}
+      {...nav}
     />
-    </Gate>
+  );
+}
+
+/**
+ * Casa sem plano pago: casas E, A e D mostram a prévia pública
+ * (get_house_preview); as demais mostram só a referência da casa
+ * com o cartão de desbloqueio. Nunca a ficha integral.
+ */
+function HouseReadingTeaser({
+  houseCode, arcanaId, arcanaName, onPrev, onNext,
+}: {
+  houseCode: HouseCode;
+  arcanaId: number;
+  arcanaName: string;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const house = houseByCode(houseCode);
+  const canPreview = PREVIEW_HOUSE_CODES.has(houseCode);
+  const { data: preview, isLoading } = useHousePreview(houseCode, arcanaId, canPreview);
+  const idx = order.indexOf(houseCode);
+
+  const excerpt = [
+    preview?.luz ? { label: 'Na luz', text: preview.luz } : null,
+    preview?.sombra ? { label: 'Na sombra', text: preview.sombra } : null,
+    ...(preview?.comportamentos ?? []).length
+      ? [{ label: 'Reconhecendo-se', list: preview?.comportamentos ?? [] }]
+      : [],
+  ].filter(Boolean) as ({ label: string; text?: string; list?: string[] })[];
+
+  return (
+    <article className="mx-auto flex w-full flex-col gap-6">
+      <nav className="flex items-center justify-between" aria-label="Navegação entre casas">
+        <Button variant="ghost" size="sm" onClick={onPrev}>
+          <ArrowLeft className="h-4 w-4" /> {order[(idx + 31) % 32]}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onNext}>
+          {order[(idx + 1) % 32]} <ArrowRight className="h-4 w-4" />
+        </Button>
+      </nav>
+
+      <header className="flex flex-col gap-3">
+        <p className="t-eyebrow text-lavender">Casa {houseCode} · {house.label}</p>
+        <h1 className="t-h1 text-ivory">
+          <StaggerWords>{arcanaRoman(arcanaId)} — {arcanaName}</StaggerWords>
+        </h1>
+        <p className="t-caption text-gold">{arcanaById(arcanaId).essence}</p>
+        <p className="t-lead text-lavender">{house.meaning}</p>
+        <Button variant="ghost" size="sm" className="mm-link-slide self-start text-gold" asChild>
+          <Link to={`/app/arquetipos/${arcanaId}`}>
+            Conectar-se com esta energia
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      </header>
+      <Separator />
+
+      {canPreview && isLoading && <CentelhaLoading message="Abrindo a prévia…" />}
+
+      {canPreview && preview?.found && (
+        <div className="prose-reading mm-drop-cap text-ivory">
+          <h2 className="t-h3 text-ivory">{preview.title}</h2>
+          {preview.summary && <p className="t-lead text-lavender">{preview.summary}</p>}
+          <div className="mm-reading-panel relative rounded-2xl border border-line bg-plum-deep/60 p-6 sm:p-8">
+            <div className="flex flex-col gap-5">
+              {excerpt.map((item) => (
+                <section key={item.label}>
+                  <p className="t-eyebrow mb-2 text-gold">{item.label}</p>
+                  {item.list ? (
+                    <ul className="t-body flex flex-col gap-1.5 text-lavender">
+                      {item.list.map((li, i) => <li key={i}>· {li}</li>)}
+                    </ul>
+                  ) : (
+                    <p className="t-body text-lavender">{item.text}</p>
+                  )}
+                </section>
+              ))}
+            </div>
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 rounded-b-2xl bg-gradient-to-t from-plum-deep via-plum-deep/70 to-transparent"
+              aria-hidden="true"
+            />
+          </div>
+          <PaywallCard
+            className="mt-5"
+            title="Ler a ficha completa"
+            description="A interpretação integral desta posição — todas as dimensões, padrões e o caminho de transmutação — faz parte de uma jornada de leitura."
+          />
+        </div>
+      )}
+
+      {canPreview && !isLoading && !preview?.found && (
+        <ContentPending
+          description={`A ficha “${house.label} × ${arcanaName}” está em preparação pela equipe editorial.`}
+        />
+      )}
+
+      {!canPreview && (
+        <PaywallCard
+          description={`A ficha completa da casa ${houseCode} — ${house.label} com a energia ${arcanaRoman(arcanaId)} — faz parte de uma jornada de leitura. Escolha um plano para acessar todas as posições.`}
+        />
+      )}
+    </article>
   );
 }
 

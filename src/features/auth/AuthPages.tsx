@@ -67,6 +67,8 @@ export function RegisterPage() {
   const { signUp, signInWithGoogle, user } = useAuth();
   const { result, profile } = useMatrix();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get('next') ?? '/onboarding';
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
@@ -74,8 +76,8 @@ export function RegisterPage() {
   const [confirmationSent, setConfirmationSent] = React.useState(false);
 
   React.useEffect(() => {
-    if (user) navigate('/onboarding', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(next, { replace: true });
+  }, [user, navigate, next]);
 
   if (!isSupabaseConfigured) {
     return <AuthShell title="Criar conta"><OfflineAuthNotice /></AuthShell>;
