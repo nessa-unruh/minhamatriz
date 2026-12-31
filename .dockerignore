@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.env
+.env.*
+!.env.example
+supabase/.branches
+supabase/.temp
+*.log
+docs
+tests
+scripts
+comparacao
+Minha-Matriz-Devin-Final-v1.2
+dev-server.log
+nul

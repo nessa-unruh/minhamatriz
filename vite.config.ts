@@ -4,8 +4,9 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
 export default defineConfig(({ mode }) => ({
-  // GitHub Pages publica em /minhamatriz/; dev e preview ficam em /
-  base: mode === 'production' ? '/minhamatriz/' : '/',
+  // GitHub Pages publica em /minhamatriz/; dev e preview ficam em /.
+  // VITE_BASE permite sobrescrever em outros deploys (ex.: EasyPanel em /)
+  base: process.env.VITE_BASE ?? (mode === 'production' ? '/minhamatriz/' : '/'),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
