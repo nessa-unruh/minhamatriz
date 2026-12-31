@@ -22,6 +22,7 @@ import { useEntitled } from '@/features/commerce/Gate';
 import {
   useConnectionBenefits, useProductQuote, usePurchase, formatBRL,
 } from '@/features/commerce/commerce-service';
+import { MainPlansStrip, PlansLink } from '@/features/commerce/MainPlansStrip';
 
 interface SavedConnection {
   id: string;
@@ -474,10 +475,13 @@ function SoulConnectionGate({ connectionId, children }: { connectionId: string; 
               </Button>
             </>
           ) : quote ? (
-            <p className="t-caption text-lavender">
-              {quote.reason}{' '}
-              <Link to="/app/planos" className="text-gold underline-offset-2 hover:underline">ver jornadas</Link>
-            </p>
+            <div className="mt-5 flex flex-col items-center gap-2">
+              <p className="t-caption text-lavender">
+                {quote.reason}
+                {quote.price_cents != null && ` — ${formatBRL(quote.price_cents)}`}
+              </p>
+              <MainPlansStrip title="Jornadas que desbloqueiam esta leitura" />
+            </div>
           ) : (
             <p className="t-caption text-lavender">Verificando…</p>
           )}
@@ -510,7 +514,9 @@ function ConnectionProductGate({
       <p className="t-caption text-lavender">
         {quote?.eligible
           ? <>Leitura avulsa deste vínculo — {formatBRL(quote.final_cents ?? 0)}, acesso permanente.</>
-          : quote?.reason ?? 'Verificando…'}
+          : quote?.price_cents != null
+            ? <>{quote.reason} — {formatBRL(quote.price_cents)}. <PlansLink /></>
+            : quote?.reason ?? 'Verificando…'}
       </p>
       {quote?.eligible && (
         <Button
@@ -609,7 +615,9 @@ function ConnectionUpsellCard({
           </Button>
         </>
       ) : (
-        <p className="t-caption mt-3 text-lavender/70">{quote?.reason ?? 'Verificando…'}</p>
+        <p className="t-caption mt-3 text-lavender/70">
+          {quote?.reason ?? 'Verificando…'} <PlansLink />
+        </p>
       )}
       {error && <p role="alert" className="t-caption mt-2 text-red-300">{error}</p>}
     </div>

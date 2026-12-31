@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import {
   useEntitlements, useProductQuote, usePurchase, formatBRL,
 } from './commerce-service';
+import { MainPlansStrip } from './MainPlansStrip';
 
 /** Papel privilegiado (owner/admin) — mesmo bypass do servidor, só para UX. */
 export function useIsPrivileged(): boolean {
@@ -105,6 +106,7 @@ export function Gate({
           </Button>
         </div>
       )}
+      {user && <MainPlansStrip title="Ou escolha outra jornada" />}
     </div>
   );
 }
