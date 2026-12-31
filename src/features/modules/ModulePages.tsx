@@ -36,6 +36,18 @@ import { ArrowUp, ShieldCheck, UserRound, Sparkles, BookOpen, ChevronDown, Histo
 /* ---------- Arquetipos ---------- */
 
 export function ArquetiposPage() {
+  const { paid, loading } = usePaidPlan();
+  if (loading) return <CentelhaLoading message="Verificando seu acesso…" />;
+  if (!paid) {
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PaywallCard
+          title="Conexão Arquetípica"
+          description="A coleção das 22 energias — perfis, simbolismo e manifestações artísticas — faz parte do conteúdo editorial completo. Escolha um plano para explorar."
+        />
+      </div>
+    );
+  }
   return <ArchetypeGallery />;
 }
 

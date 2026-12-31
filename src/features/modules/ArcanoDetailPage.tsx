@@ -8,7 +8,8 @@ import { useMatrix } from '@/features/matrix/matrix-context';
 import { SectionBody } from '@/features/matrix/HouseReadingPage';
 import { useArcanaProfile, useArcanaRepresentation, usePublishedPractices, useEnergyManifestations, useEditorialMediaUrl } from '@/features/reading/content-service';
 import { Button } from '@/components/ui/button';
-import { ContentPending, EmptyState } from '@/components/ui/feedback';
+import { ContentPending, EmptyState, CentelhaLoading } from '@/components/ui/feedback';
+import { usePaidPlan, PaywallCard } from '@/features/commerce/paywall';
 import { Separator } from '@/components/ui/primitives';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
@@ -53,6 +54,22 @@ export function ArcanoDetailPage() {
   const arcana = ARCANA[index];
   const profile = useArcanaProfile(arcana?.id ?? 0);
   const [rep, setRep] = useState<string>('fundamentos');
+  const { paid, loading: paidLoading } = usePaidPlan();
+
+  if (paidLoading) {
+    return <CentelhaLoading message="Verificando seu acesso…" />;
+  }
+
+  if (!paid) {
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PaywallCard
+          title={arcana ? `Energia ${arcanaRoman(arcana.id)} · ${arcana.name}` : 'Conexão Arquetípica'}
+          description="O perfil completo desta energia — fundamentos, luz e sombra, integrações e práticas — faz parte do conteúdo editorial. Escolha um plano para explorar."
+        />
+      </div>
+    );
+  }
 
   if (!arcana) {
     return <EmptyState title="Energia inexistente" action={<Button asChild><Link to={base}>Voltar à coleção</Link></Button>} />;
