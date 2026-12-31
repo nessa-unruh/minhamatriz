@@ -67,9 +67,21 @@ const PRACTICE_KINDS: { kind: string; label: string; desc: string }[] = [
 export function TemploPage() {
   const { result } = useMatrix();
   const published = usePublishedPractices();
+  const { paid, loading: paidLoading } = usePaidPlan();
   const byKind = new Map<string, typeof published.data>();
   for (const p of published.data ?? []) {
     byKind.set(p.kind, [...(byKind.get(p.kind) ?? []), p]);
+  }
+  if (paidLoading) return <CentelhaLoading message="Verificando seu acesso…" />;
+  if (!paid) {
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PaywallCard
+          title="Templo Interior"
+          description="Meditações, mantras, afirmações e rituais vinculados às energias da sua matriz fazem parte do conteúdo editorial completo. Escolha um plano para acessar."
+        />
+      </div>
+    );
   }
   return (
     <div className="mm-temple flex flex-col gap-6">
