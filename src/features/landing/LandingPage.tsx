@@ -323,7 +323,7 @@ export function LandingPage() {
       <Section id="arquetipos">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <Reveal><ArcanaCarousel /></Reveal>
-          <Reveal><p className="t-eyebrow text-gold">Conexão Arquetípica</p><h2 className="t-h2 mt-3 text-ivory"><StaggerWords>As 22 faces <em className="editorial-accent">da alma.</em></StaggerWords></h2><p className="t-body mt-4 text-lavender">Cada uma das 22 energias tem sua própria representação arquetípica, com manifestações artísticas feminina e masculina. Contemple seus símbolos e explore suas expressões de luz, sombra e potencial, em conexão com as energias da sua matriz.</p><p className="t-caption mt-3 text-lavender">Ilustrações e conteúdos editoriais em preparação.</p><Button variant="outline" className="mt-6" asChild><Link to="/arquetipos">Conhecer a coleção <ArrowRight className="h-4 w-4"/></Link></Button></Reveal>
+          <Reveal><p className="t-eyebrow text-gold">Conexão Arquetípica</p><h2 className="t-h2 mt-3 text-ivory"><StaggerWords>As 22 faces <em className="editorial-accent">da alma.</em></StaggerWords></h2><p className="t-body mt-4 text-lavender">Cada uma das 22 energias tem sua própria representação arquetípica, com manifestações artísticas feminina e masculina. Contemple seus símbolos e explore suas expressões de luz, sombra e potencial, em conexão com as energias da sua matriz.</p><p className="t-caption mt-3 text-lavender">Ilustrações e conteúdos editoriais em preparação.</p></Reveal>
         </div>
       </Section>
 
